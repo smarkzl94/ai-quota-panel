@@ -1,0 +1,114 @@
+{
+  "name": "ai-quota-panel",
+  "displayName": "AI Quota Panel",
+  "description": "在活动栏侧边栏集中查看 AI 编程套餐的额度与账户余额。支持火山引擎、MiniMax、Kimi Code 的套餐用量窗口，以及 DeepSeek、硅基流动、OpenRouter、Kimi 国际站、Xiaomi MIMO、模力方舟、PPIO 的账户余额。",
+  "version": "0.1.1",
+  "publisher": "leizhang",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "quota",
+    "usage",
+    "balance",
+    "coding plan",
+    "volcengine",
+    "ark",
+    "minimax",
+    "kimi",
+    "deepseek",
+    "siliconflow",
+    "openrouter",
+    "mimo",
+    "ppio",
+    "额度",
+    "余额",
+    "套餐"
+  ],
+  "icon": "media/icon.png",
+  "license": "MIT",
+  "pricing": "Free",
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:aiQuotaSidebar.view"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aiQuotaSidebar",
+          "title": "AI Quota Panel",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "aiQuotaSidebar": [
+        {
+          "id": "aiQuotaSidebar.view",
+          "name": "AI Quota Panel",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "aiQuotaSidebar.refresh",
+        "title": "AI Quota Panel: 立即刷新当前平台"
+      },
+      {
+        "command": "aiQuotaSidebar.refreshAll",
+        "title": "AI Quota Panel: 刷新全部已显示平台"
+      }
+    ],
+    "configuration": {
+      "title": "AI Quota Panel",
+      "properties": {
+        "aiQuota.planType": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "agent",
+            "coding"
+          ],
+          "enumDescriptions": [
+            "自动识别有额度数据的套餐",
+            "仅查询 Agent Plan AFP 额度",
+            "仅查询 Coding Plan 额度"
+          ],
+          "default": "auto",
+          "description": "火山引擎套餐类型。"
+        },
+        "aiQuota.visibleProviders": {
+          "type": "array",
+          "default": [
+            "ark",
+            "minimaxCn",
+            "kimiCn"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "侧边栏中显示的平台列表，可在侧边栏左上角“平台”面板中勾选。"
+        },
+        "aiQuota.kimiHome": {
+          "type": "string",
+          "default": "",
+          "description": "Kimi Code 配置目录；留空时读取 Kimi Code 扩展设置或 ~/.kimi-code。"
+        },
+        "aiQuota.refreshIntervalMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 0,
+          "maximum": 120,
+          "description": "自动刷新间隔（分钟），设为 0 可关闭自动刷新；刷新所有已显示的平台。"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+scripts/**
+.vscode/**
+node_modules/**
+.git/**
+.gitignore
+*.vsix
+media/banner.png

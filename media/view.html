@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{cspSource}} 'unsafe-inline'; script-src {{cspSource}} 'nonce-{{nonce}}'; img-src {{cspSource}} data:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Quota Panel</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      color: var(--vscode-foreground);
+      background: transparent;
+      font-family: var(--vscode-font-family);
+      font-size: var(--vscode-font-size);
+      line-height: 1.45;
+    }
+    button, select, input { font-family: inherit; font-size: 12px; }
+    button {
+      color: var(--vscode-button-secondaryForeground);
+      background: var(--vscode-button-secondaryBackground);
+      border: 1px solid var(--vscode-button-border, transparent);
+      border-radius: 4px;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+    button:hover { background: var(--vscode-button-secondaryHoverBackground); }
+    button.primary {
+      color: var(--vscode-button-foreground);
+      background: var(--vscode-button-background);
+      border-color: transparent;
+    }
+    button.primary:hover { background: var(--vscode-button-hoverBackground); }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .credentials input {
+      width: 100%;
+      padding: 4px 6px;
+      color: var(--vscode-input-foreground);
+      background: var(--vscode-input-background);
+      border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
+      border-radius: 4px;
+      outline: none;
+    }
+    .credentials input:focus { border-color: var(--vscode-focusBorder); }
+    select {
+      color: var(--vscode-dropdown-foreground);
+      background: var(--vscode-dropdown-background);
+      border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border));
+      border-radius: 4px;
+      padding: 2px 4px;
+      max-width: 112px;
+    }
+    .hidden { display: none !important; }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header-title { min-width: 0; }
+    .header-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+    .picker-trigger { flex: none; padding: 3px 8px; font-size: 11px; }
+    .eyebrow { font-size: 10px; letter-spacing: 0.08em; opacity: 0.62; text-transform: uppercase; }
+    h1 { margin: 1px 0 0; font-size: 15px; font-weight: 600; }
+    #providers { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .provider {
+      overflow: hidden;
+      border: 1px solid var(--vscode-panel-border);
+      border-radius: 7px;
+      background: var(--vscode-editor-background);
+    }
+    .provider-head {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      min-height: 34px;
+    }
+    .provider-toggle {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 7px 4px 7px 9px;
+      border: 0;
+      text-align: left;
+      background: transparent;
+    }
+    .provider-toggle:hover { background: var(--vscode-list-hoverBackground); }
+    .chevron {
+      flex: none;
+      width: 10px;
+      opacity: 0.65;
+      transition: transform 120ms ease;
+    }
+    .provider.collapsed .chevron { transform: rotate(-90deg); }
+    .provider-name { flex: none; font-weight: 600; white-space: nowrap; }
+    .provider-summary {
+      flex: 1;
+      min-width: 0;
+      margin-left: auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
+      font-size: 11px;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
+    }
+    .provider-summary.ok { color: var(--vscode-charts-green, #3fb950); }
+    .provider-summary.warn { color: var(--vscode-charts-orange, #d29922); }
+    .provider-summary.danger { color: var(--vscode-charts-red, #f85149); }
+    .provider-summary.balance {
+      color: var(--vscode-foreground);
+      opacity: 0.95;
+      font-weight: 600;
+    }
+    .provider-refresh {
+      flex: none;
+      margin-right: 4px;
+      padding: 2px 6px;
+      border: 0;
+      background: transparent;
+      font-size: 11px;
+      opacity: 0.72;
+      white-space: nowrap;
+    }
+    .provider-refresh:hover { opacity: 1; }
+    .provider-body {
+      padding: 0 9px 9px;
+      border-top: 1px solid var(--vscode-panel-border);
+    }
+    .provider.collapsed .provider-body { display: none; }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .plan-line { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+    .provider-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+    .provider-actions button { padding: 2px 6px; font-size: 11px; }
+    .badge {
+      display: inline-block;
+      max-width: 155px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 1px 7px;
+      border-radius: 9px;
+      color: var(--vscode-badge-foreground);
+      background: var(--vscode-badge-background);
+      font-size: 11px;
+    }
+    .status-text { opacity: 0.75; font-size: 11px; }
+    .updated { margin-top: 5px; font-size: 11px; opacity: 0.62; }
+    .credentials {
+      margin-top: 9px;
+      padding: 9px;
+      border: 1px solid var(--vscode-panel-border);
+      border-radius: 6px;
+      background: var(--vscode-sideBar-background, transparent);
+    }
+    .credentials-title { margin-bottom: 7px; font-weight: 600; font-size: 12px; }
+    .credential-field { margin-top: 7px; }
+    .credential-field label {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 11px;
+      opacity: 0.78;
+    }
+    .credential-hint { margin-top: 8px; font-size: 11px; line-height: 1.5; opacity: 0.66; }
+    .credential-message { min-height: 0; margin-top: 7px; font-size: 11px; }
+    .credential-message:empty { display: none; }
+    .credential-message.ok { color: var(--vscode-charts-green, #3fb950); }
+    .credential-message.error { color: var(--vscode-charts-red, #f85149); }
+    .credential-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .credential-actions button { padding: 3px 10px; }
+    .warning {
+      margin-top: 7px;
+      font-size: 11px;
+      color: var(--vscode-charts-orange, #d29922);
+    }
+    .cards {
+      margin-top: 9px;
+      overflow: hidden;
+      border: 1px solid var(--vscode-panel-border);
+      border-radius: 6px;
+      background: var(--vscode-sideBar-background, transparent);
+    }
+    .card { padding: 9px; }
+    .card + .card { border-top: 1px solid var(--vscode-panel-border); }
+    .card-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .card-title > span { font-weight: 500; }
+    .balance-value {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .percent { font-size: 13px; font-variant-numeric: tabular-nums; }
+    .percent.ok { color: var(--vscode-charts-green, #3fb950); }
+    .percent.warn { color: var(--vscode-charts-orange, #d29922); }
+    .percent.danger { color: var(--vscode-charts-red, #f85149); }
+    .track {
+      height: 6px;
+      margin-top: 7px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: var(--vscode-input-background, rgba(128, 128, 128, 0.25));
+      border: 1px solid var(--vscode-panel-border);
+    }
+    .fill { height: 100%; border-radius: 3px; transition: width 240ms ease; }
+    .fill.ok { background: var(--vscode-charts-green, #3fb950); }
+    .fill.warn { background: var(--vscode-charts-orange, #d29922); }
+    .fill.danger { background: var(--vscode-charts-red, #f85149); }
+    .used { margin-top: 6px; font-size: 11px; opacity: 0.82; font-variant-numeric: tabular-nums; }
+    .reset { margin-top: 3px; font-size: 11px; opacity: 0.62; }
+    .message {
+      margin-top: 9px;
+      padding: 9px;
+      border: 1px solid var(--vscode-panel-border);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .error {
+      border-color: var(--vscode-inputValidation-errorBorder, var(--vscode-charts-red, #f85149));
+      background: var(--vscode-inputValidation-errorBackground, transparent);
+    }
+    .error-text { white-space: pre-wrap; word-break: break-word; margin-bottom: 8px; }
+    .empty { text-align: center; padding: 14px 8px; opacity: 0.78; }
+    .empty-title { margin-bottom: 5px; font-weight: 500; }
+    .empty-desc { font-size: 11px; opacity: 0.8; word-break: break-word; }
+    .footer { margin-top: 12px; text-align: center; font-size: 10px; opacity: 0.45; }
+    .picker {
+      margin-top: 10px;
+      padding: 9px;
+      border: 1px solid var(--vscode-panel-border);
+      border-radius: 7px;
+      background: var(--vscode-sideBar-background, transparent);
+    }
+    .picker-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .picker-title { font-weight: 600; font-size: 12px; }
+    .picker-actions { display: flex; gap: 4px; }
+    .picker-actions button { padding: 2px 7px; font-size: 11px; }
+    .picker-group { margin-top: 9px; }
+    .picker-group-name {
+      margin-bottom: 4px;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+    .picker-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 2px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .picker-item:hover { background: var(--vscode-list-hoverBackground); }
+    .picker-item input { margin: 0; cursor: pointer; }
+    .picker-item.disabled { opacity: 0.5; cursor: default; }
+    .picker-item.disabled:hover { background: transparent; }
+    .picker-item .picker-name { flex: none; }
+    .picker-item .picker-note { margin-left: auto; font-size: 10px; opacity: 0.62; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-title">
+      <div class="eyebrow">AI Coding Plans</div>
+      <h1>AI Quota Panel</h1>
+    </div>
+    <div class="header-actions">
+      <button id="togglePicker" type="button" class="picker-trigger"
+        title="选择要显示的平台" aria-expanded="false" aria-controls="picker">☰ 平台</button>
+      <button id="refreshAll" type="button" title="重新查询全部平台">全部刷新</button>
+    </div>
+  </div>
+
+  <div id="picker" class="picker hidden" aria-label="平台选择"></div>
+
+  <div id="providers" aria-label="额度平台"></div>
+
+  <div class="footer">数据直接来自各平台官方接口</div>
+  <script nonce="{{nonce}}" src="{{scriptUri}}"></script>
+</body>
+</html>
